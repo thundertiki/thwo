@@ -1,0 +1,2 @@
+{"name": "thwo", "ready": ".bp-tab.on", "places": ["works", "rebuild", "words", "notes"],
+ "things": [{"place": "works", "open": "a[href='#works/verner']", "expect": "works/verner", "shot": true}]}

@@ -1,0 +1,16 @@
+{
+  "name": "thwo",
+  "title": "Thwo",
+  "old_names": ["shift-works"],
+  "area": "learning",
+  "icon": "cap",
+  "entry": "index.html",
+  "frame": false,
+  "doc_keys": ["progress", "words"],
+  "private": [],
+  "tabs": [{"at": "works", "name": "The works"},
+           {"at": "rebuild", "name": "Rebuild"},
+           {"at": "words", "name": "Your words"},
+           {"at": "notes", "name": "Notes"}],
+  "places": ["works", "works/*", "rebuild", "words", "notes"]
+}
