@@ -1,0 +1,12 @@
+{
+  "tool": "tools/thwo",
+  "home": "https://thundertiki.github.io/thwo/",
+  "title": "Thwo: a machine for sound change",
+  "about": "Put the sound laws in order until every word comes out as it was written down. A machine for historical linguistics.",
+  "theme": "#0c252a",
+  "card": "card.png",
+  "icon": "icon-192.png",
+  "touch_icon": "icon-180.png",
+  "manifest": "manifest.webmanifest",
+  "kit": []
+}

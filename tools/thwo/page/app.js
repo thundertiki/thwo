@@ -5,21 +5,23 @@
 //   Notes       letters, terms, what is simplified, sources
 (() => {
   "use strict";
-  const E = window.Engine, R = window.Rooms, H = window.Host, h = H.h;
+  const P = BeaconPage, E = window.Engine, R = window.Rooms, h = P.ui.h, toast = P.ui.toast;
   const app = document.getElementById("app");
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  let progress = {v: 1, rooms: {}, rebuild: null};
+  let me = null, progress = {v: 1, rooms: {}, rebuild: null}, savedProgress = null, savedWords = null;  // saved...: the documents the kit holds (BeaconPage.docs.hold)
   const state = {};  // room id -> {order, off, open, before}
   const proofs = new Map();
   const proofOf = (room) => { if (!proofs.has(room.id)) proofs.set(room.id, E.proof(room)); return proofs.get(room.id); };
   const of = (room) => (state[room.id] = state[room.id] || {order: [...room.start], off: new Set(), open: null, strike: true});
-  const keep = () => H.save("progress", progress, (there, mine) => {  // two devices: every order found on either
+  const keep = () => { if (savedProgress) savedProgress.save(progress); };
+  const merge = (there, mine) => {  // two devices, or a file loaded: every order found on either
     const rooms = {...(there.rooms || {})};
-    for (const [id, r] of Object.entries(mine.rooms)) rooms[id] = {...r, found: [...new Set([...((rooms[id] && rooms[id].found) || []), ...r.found])]};
-    return {...mine, rooms};
-  });
+    for (const [id, r] of Object.entries(mine.rooms || {})) rooms[id] = {...r, found: [...new Set([...((rooms[id] && rooms[id].found) || []), ...r.found])]};
+    return {...mine, rooms, rebuild: mine.rebuild || there.rebuild || null};
+  };
   const done = (id) => progress.rooms[id] || null;
+  const today = () => (me && me.today) || new Date().toLocaleDateString("en-CA");
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const count = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
 
@@ -55,12 +57,12 @@
   function celebrate(room) {
     const st = of(room), ok = E.score(room, st.order, st.off).every(Boolean);
     if (!ok || st.off.size) return;
-    const key = st.order.join(" "), old = done(room.id) || {day: H.today(), found: []}, first = !done(room.id);
+    const key = st.order.join(" "), old = done(room.id) || {day: today(), found: []}, first = !done(room.id);
     if (old.found.includes(key)) return;
     progress.rooms[room.id] = {...old, found: [...old.found, key]};
     keep();
     drawRoom(room);
-    if (!first) H.toast(`Another order that works: ${progress.rooms[room.id].found.length} of ${proofOf(room).good.length}`);
+    if (!first) toast(`Another order that works: ${progress.rooms[room.id].found.length} of ${proofOf(room).good.length}`);
   }
   function move(room, id, to) {
     const o = of(room).order.filter((x) => x !== id);
@@ -71,12 +73,12 @@
   function plate(room, id, i, n) {
     const st = of(room), law = room.laws[id], off = st.off.has(id);
     const step = (d, label, glyph) => h("button.step", {type: "button", class: d < 0 ? "back" : "on", "aria-label": `${law.name}: ${label}`, title: cap(label), disabled: i + d < 0 || i + d >= n,
-      data: {k: `${id}${d}`}, onclick: () => move(room, id, i + d)}, glyph);
-    const el = h("div.plate", {class: off ? "off" : "", role: "group", "aria-label": `${law.name}, place ${i + 1} of ${n}`, data: {id}},
+      dataset: {k: `${id}${d}`}, onclick: () => move(room, id, i + d)}, glyph);
+    const el = h("div.plate", {class: off ? "off" : "", role: "group", "aria-label": `${law.name}, place ${i + 1} of ${n}`, dataset: {id}},
       h("div.grip", {title: "Drag to another place"}, h("h3", law.name), h("p.sign", law.sign)),
       h("p.says", law.says),
       h("div.keys", step(-1, "earlier", "‹"),
-        h("button.power", {type: "button", "aria-pressed": String(!off), data: {k: id + "power"}, onclick: () => {
+        h("button.power", {type: "button", "aria-pressed": String(!off), dataset: {k: id + "power"}, onclick: () => {
           off ? st.off.delete(id) : st.off.add(id); st.strike = true; drawRoom(room); celebrate(room);
         }}, off ? "Lifted off" : "In place"),
         step(1, "later", "›")));
@@ -145,7 +147,7 @@
     const stages = E.run(w, room.laws, st.order, st.off), j = E.judge(w, stages), last = stages[stages.length - 1], open = st.open === w.id;
     const end = E.parse(w.end), born = bornOf(w);
     return h("div.row", {class: `${j.ok ? "ok" : "no"} ${open ? "open" : ""}`},
-      h("button.line", {type: "button", "aria-expanded": String(open), data: {k: "w-" + w.id}, onclick: () => { st.open = open ? null : w.id; st.strike = false; drawRoom(room); }},
+      h("button.line", {type: "button", "aria-expanded": String(open), dataset: {k: "w-" + w.id}, onclick: () => { st.open = open ? null : w.id; st.strike = false; drawRoom(room); }},
         h("span.means", w.means),
         h("span.start", {class: w.joins ? "away" : "", title: w.joins ? "A word from outside: it is not in the language until it arrives" : null}, word(E.parse(w.start))),
         stages.map((s, i) => stageCell(w, s, i, st.strike)),
@@ -176,10 +178,10 @@
     const parts = printed(room, st.order, st.off), text = parts.map((x) => x.text).join("");
     return h("figure.paper", h("figcaption", `${room.print.title}, with the plates in this order`),
       h("p", {lang: room.print.spell === "de" ? "de" : "en"}, parts.map((x) => (x.wrong ? h("mark", x.text) : x.text))),
-      h("button.copy", {type: "button", data: {k: "copy"}, onclick: () => copy(`${room.print.title.replace("Your", "My")}, if the sounds had shifted in this order: ${text}`)}, "Copy the sentence"));
+      h("button.copy", {type: "button", dataset: {k: "copy"}, onclick: () => copy(`${room.print.title.replace("Your", "My")}, if the sounds had shifted in this order: ${text}`)}, "Copy the sentence"));
   }
   async function copy(text) {
-    try { await navigator.clipboard.writeText(text); H.toast("Copied"); } catch (e) { H.toast("This browser did not allow copying"); }
+    try { await navigator.clipboard.writeText(text); toast("Copied"); } catch (e) { toast("This browser did not allow copying"); }
   }
 
   function proofCard(room) {
@@ -205,7 +207,7 @@
   }
 
   function roomNav(room) {
-    return h("nav.rooms", {"aria-label": "Rooms"}, R.list.map((r) => h("a", {href: H.href("works/" + r.id), "aria-current": r.id === room.id ? "page" : null},
+    return h("nav.rooms", {"aria-label": "Rooms"}, R.list.map((r) => h("a", {href: "#works/" + r.id, "aria-current": r.id === room.id ? "page" : null},
       h("span", r.name), done(r.id) ? h("span.tick", {"aria-label": "solved"}, "✓") : null)));
   }
 
@@ -218,12 +220,12 @@
     const next = R.list[R.list.indexOf(room) + 1];
     put(roomNav(room),
       h("header.head", h("h1", room.ask), h("div", h("p.brief", room.brief), h("p.when", room.when))),
-      h("section.machine", {class: `n${ids.length} ${all ? "all" : ""} ${fits(ids.length) ? "wide" : ""}`, "aria-label": "The machine", data: {sideways: ""}},
+      h("section.machine", {class: `n${ids.length} ${all ? "all" : ""} ${fits(ids.length) ? "wide" : ""}`, "aria-label": "The machine", dataset: {sideways: ""}},
         h("div.score", h("p.tally", {"aria-live": "polite"}, h("strong", String(right)), ` of ${count(ok.length, "word")} come out as written`),
           h("div.tools",
-            h("button.plain", {type: "button", data: {k: "reset"}, onclick: () => { st.off.clear(); commit(room, [...room.start]); }}, "Start over"),
-            all ? h("button.main", {type: "button", data: {k: "see"}, onclick: () => app.querySelector(".after").scrollIntoView({behavior: still.matches ? "auto" : "smooth"})}, "See what it proves")
-              : h("button.plain", {type: "button", data: {k: "show"}, onclick: () => { st.off.clear(); st.shown = true; st.order = [...proofOf(room).good[0]]; st.strike = true; drawRoom(room); }}, "Show me how"))),
+            h("button.plain", {type: "button", dataset: {k: "reset"}, onclick: () => { st.off.clear(); commit(room, [...room.start]); }}, "Start over"),
+            all ? h("button.main", {type: "button", dataset: {k: "see"}, onclick: () => app.querySelector(".after").scrollIntoView({behavior: still.matches ? "auto" : "smooth"})}, "See what it proves")
+              : h("button.plain", {type: "button", dataset: {k: "show"}, onclick: () => { st.off.clear(); st.shown = true; st.order = [...proofOf(room).good[0]]; st.strike = true; drawRoom(room); }}, "Show me how"))),
         paper(room, st),
         h("div.bed",
           h("p.keysline", room.keys.map(([k, v]) => h("span", h("b", k), " ", v))),
@@ -232,7 +234,7 @@
         inks(room)),
       h("div.after",
         solved ? h("section.solved", h("h2", "What happened"), h("p", room.solved),
-          next ? h("a.main", {href: H.href("works/" + next.id)}, `Next: ${next.name}`) : h("a.main", {href: H.href("rebuild")}, "Next: run it backwards")) : null,
+          next ? h("a.main", {href: "#works/" + next.id}, `Next: ${next.name}`) : h("a.main", {href: "#rebuild"}, "Next: run it backwards")) : null,
         solved ? proofCard(room) : h("section.proof.shut", h("h2", "What the words prove"), h("p", "Once every word comes out right, the machine tries all the other orders and tells you which words rule them out.")),
         h("section.cards", room.more.map((c) => h("article", h("h2", c.title), h("p", c.text))))));
     st.strike = false;
@@ -259,19 +261,19 @@
     put(h("header.head", h("h1", "Four daughters, one lost parent"), h("div",
         h("p.brief", "Pretend Latin was never written down. All you have is four languages that descend from it. Pick a sound from the tray and give it to every row you think it stands behind."),
         h("p.when", "The rule of the game is the rule of the science: in each daughter, one parent sound in one position has one outcome."))),
-      h("section.table", {data: {sideways: ""}},
-        h("div.tray", {role: "radiogroup", "aria-label": "Parent sound"}, D.tray.map((s) => h("button.pick", {type: "button", role: "radio", "aria-checked": String(bench.brush === s), data: {k: "b-" + s}, onclick: () => { bench.brush = s; drawRebuild(); }}, "*" + s))),
+      h("section.table", {dataset: {sideways: ""}},
+        h("div.tray", {role: "radiogroup", "aria-label": "Parent sound"}, D.tray.map((s) => h("button.pick", {type: "button", role: "radio", "aria-checked": String(bench.brush === s), dataset: {k: "b-" + s}, onclick: () => { bench.brush = s; drawRebuild(); }}, "*" + s))),
         h("div.d-tools",
-          h("button.plain", {type: "button", data: {k: "group"}, onclick: () => { bench.grouped = !bench.grouped; drawRebuild(); }}, bench.grouped ? "Shuffle the rows again" : "Put matching rows together"),
-          h("button.plain", {type: "button", data: {k: "clear"}, onclick: () => { bench.guess = {}; bench.lid = false; keepRebuild(); drawRebuild(); }}, "Clear the parents"),
-          h("button.main", {type: "button", disabled: !ready && !bench.lid, data: {k: "lid"}, onclick: () => { bench.lid = !bench.lid; keepRebuild(); drawRebuild(); }}, bench.lid ? "Cover the Latin" : "Uncover the Latin")),
+          h("button.plain", {type: "button", dataset: {k: "group"}, onclick: () => { bench.grouped = !bench.grouped; drawRebuild(); }}, bench.grouped ? "Shuffle the rows again" : "Put matching rows together"),
+          h("button.plain", {type: "button", dataset: {k: "clear"}, onclick: () => { bench.guess = {}; bench.lid = false; keepRebuild(); drawRebuild(); }}, "Clear the parents"),
+          h("button.main", {type: "button", disabled: !ready && !bench.lid, dataset: {k: "lid"}, onclick: () => { bench.lid = !bench.lid; keepRebuild(); drawRebuild(); }}, bench.lid ? "Cover the Latin" : "Uncover the Latin")),
         h("div.d-rows", {class: bench.lid ? "lid" : ""},
           h("div.d-row.d-head", h("span", "Meaning"), D.langs.map(([, n]) => h("span", n)), h("span", "Parent"), h("span", "Latin")),
           rows.map((r) => h("div.d-row", {class: say(r)},
-            h("button.d-line", {type: "button", data: {k: "r-" + r.id}, "aria-label": `${r.means}: ${codes.map((l) => (r.w[l] || "none").replace(/[[\]]/g, "")).join(", ")}. Parent: ${bench.guess[r.id] || "not given"}`, onclick: () => paint(r)},
-              h("span.means", r.means), D.langs.map(([l, n]) => h("span.d-w", {data: {l: n}}, bracket(r.w[l]))),
+            h("button.d-line", {type: "button", dataset: {k: "r-" + r.id}, "aria-label": `${r.means}: ${codes.map((l) => (r.w[l] || "none").replace(/[[\]]/g, "")).join(", ")}. Parent: ${bench.guess[r.id] || "not given"}`, onclick: () => paint(r)},
+              h("span.means", r.means), D.langs.map(([l, n]) => h("span.d-w", {dataset: {l: n}}, bracket(r.w[l]))),
               h("span.d-p", bench.guess[r.id] ? h("span.sort.in-d", "*" + bench.guess[r.id]) : h("span.hole", "?")),
-              h("span.d-l", {data: {l: "Latin"}}, bench.lid ? h("span", {class: bench.guess[r.id] === r.is ? "yes" : "nope"}, bracket(r.latin)) : h("span.cover", ""))),
+              h("span.d-l", {dataset: {l: "Latin"}}, bench.lid ? h("span", {class: bench.guess[r.id] === r.is ? "yes" : "nope"}, bracket(r.latin)) : h("span.cover", ""))),
             bench.lid && r.note ? h("p.d-note", r.note) : null)))),
       h("section.findings",
         h("div.laws", D.langs.map(([l, n]) => h("article", h("h3", n),
@@ -294,20 +296,20 @@
 
   // ---- Your words --------------------------------------------------------------------------------------------------------------------------
   const B = R.bench, mine = {text: B.texts[0], runs: ["a", "b", "c"]};
-  const keepWords = () => H.save("words", {v: 1, ...mine});
+  const keepWords = () => { if (savedWords) savedWords.save({v: 1, ...mine}); };
   const ink = (parts) => parts.map((x) => (x.changed ? h("span", {class: "ch in-" + x.series}, x.now) : x.now));
   function galley() {
     const runs = mine.runs.map((id) => B.laws[id].run), end = E.shift(mine.text, runs), text = end.map((x) => x.now).join("");
     return [h("figure.paper.big", h("figcaption", mine.runs.length ? "Off the press" : "No plates in the press"), h("p", ink(end)),
-        h("button.copy", {type: "button", data: {k: "copy-w"}, onclick: () => copy(text)}, "Copy it")),
+        h("button.copy", {type: "button", dataset: {k: "copy-w"}, onclick: () => copy(text)}, "Copy it")),
       h("ol.galley", mine.runs.map((id, i) => {
         const law = B.laws[id], change = (d) => { const o = [...mine.runs]; o.splice(i, 1); if (d !== null) o.splice(i + d, 0, id); mine.runs = o; keepWords(); refresh(); };
         const was = E.shift(mine.text, runs.slice(0, i)).map((x) => x.now).join(""), is = E.shift(mine.text, runs.slice(0, i + 1)).map((x) => x.now).join("");
         return h("li", h("div.g-law", h("b", law.name), h("span.sign", law.sign)),
           h("p", is === was ? h("span.idle", "Nothing left for it to change.") : is),
-          h("div.g-keys", h("button.step", {type: "button", disabled: !i, "aria-label": law.name + ": earlier", data: {k: `g${i}-`}, onclick: () => change(-1)}, "‹"),
-            h("button.step", {type: "button", disabled: i === mine.runs.length - 1, "aria-label": law.name + ": later", data: {k: `g${i}+`}, onclick: () => change(1)}, "›"),
-            h("button.plain", {type: "button", "aria-label": "Take out " + law.name, data: {k: `g${i}x`}, onclick: () => change(null)}, "Take out")));
+          h("div.g-keys", h("button.step", {type: "button", disabled: !i, "aria-label": law.name + ": earlier", dataset: {k: `g${i}-`}, onclick: () => change(-1)}, "‹"),
+            h("button.step", {type: "button", disabled: i === mine.runs.length - 1, "aria-label": law.name + ": later", dataset: {k: `g${i}+`}, onclick: () => change(1)}, "›"),
+            h("button.plain", {type: "button", "aria-label": "Take out " + law.name, dataset: {k: `g${i}x`}, onclick: () => change(null)}, "Take out")));
       }))];
   }
   function refresh() {
@@ -318,19 +320,20 @@
     if (again && again !== document.activeElement) again.focus({preventScroll: true});
   }
   function drawWords() {
-    const area = h("textarea", {id: "text", rows: "3", maxlength: "600", spellcheck: "false", value: mine.text, oninput: (e) => { mine.text = e.target.value; keepWords(); refresh(); }});
+    const area = h("textarea", {id: "text", rows: "3", maxlength: "600", value: mine.text, oninput: (e) => { mine.text = e.target.value; keepWords(); refresh(); }});
+    area.spellcheck = false;
     const setText = (t) => { mine.text = t; area.value = t; keepWords(); refresh(); };
     put(h("header.head", h("h1", "What would it do to your name?"), h("div",
         h("p.brief", "Type anything and put plates in the press. A name works well, and so does a line you know by heart."),
         h("p.when", "It works from spelling, so it guesses at the sounds: a c is taken for k unless e, i or y follows, and the gh in night is left alone."))),
       h("section.press",
         h("div.feed", h("label", {for: "text"}, "Your text"), area,
-          h("p.tries", h("span", "Or take a line: "), B.texts.map((t, i) => h("button.link", {type: "button", data: {k: "t" + i}, onclick: () => setText(t)}, t)))),
+          h("p.tries", h("span", "Or take a line: "), B.texts.map((t, i) => h("button.link", {type: "button", dataset: {k: "t" + i}, onclick: () => setText(t)}, t)))),
         h("div.g-box", galley()),
         h("div.feed.f-plates",
-          h("h2", "Whole histories"), h("div.sets", B.sets.map((s) => h("button.plain", {type: "button", data: {k: "s-" + s.id}, onclick: () => { mine.runs = [...s.runs]; keepWords(); refresh(); }}, s.name))),
-          h("h2", "Single plates"), h("div.shelf", Object.entries(B.laws).map(([id, l]) => h("button.mini", {type: "button", data: {k: "l-" + id}, onclick: () => {
-            if (mine.runs.length >= 12) return H.toast("The press holds twelve plates");
+          h("h2", "Whole histories"), h("div.sets", B.sets.map((s) => h("button.plain", {type: "button", dataset: {k: "s-" + s.id}, onclick: () => { mine.runs = [...s.runs]; keepWords(); refresh(); }}, s.name))),
+          h("h2", "Single plates"), h("div.shelf", Object.entries(B.laws).map(([id, l]) => h("button.mini", {type: "button", dataset: {k: "l-" + id}, onclick: () => {
+            if (mine.runs.length >= 12) return toast("The press holds twelve plates");
             mine.runs = [...mine.runs, id]; keepWords(); refresh();
           }}, h("b", l.name), h("span.sign", l.sign)))),
           h("p.small", "A plate can go in twice. Run Grimm's chain again and again and see what is left: after a few turns nearly everything has become a hiss, and there is nothing left to shift."))));
@@ -380,22 +383,33 @@
     const room = R.byId(route.entry) || R.list.find((r) => !done(r.id)) || R.list[0];
     drawRoom(room);
   }
-  (async () => {
-    const go = await H.start(draw);
-    const [p, w] = await Promise.all([H.load("progress"), H.load("words")]);
-    if (p && typeof p.rooms === "object" && p.rooms) {
-      for (const r of R.list) {
-        const got = p.rooms[r.id];
-        if (got && Array.isArray(got.found)) progress.rooms[r.id] = {day: String(got.day || ""), found: got.found.filter((o) => proofOf(r).good.some((g) => g.join(" ") === o))};
-        if (progress.rooms[r.id] && !progress.rooms[r.id].found.length) delete progress.rooms[r.id];
-      }
-      if (p.rebuild && p.rebuild.guess) {
-        for (const r of D.rows) if (D.tray.includes(p.rebuild.guess[r.id])) bench.guess[r.id] = p.rebuild.guess[r.id];
-        const v = verdict(); bench.lid = !!p.rebuild.lid && v.full && !v.clashes.length && !v.waste.length;
-        progress.rebuild = {guess: bench.guess, lid: bench.lid};
-      }
+  /* What is kept, as far as it still holds: an order that no longer works is dropped. */
+  function takeProgress(p) {
+    const rooms = {};
+    for (const r of R.list) {
+      const got = p.rooms && p.rooms[r.id], found = got && Array.isArray(got.found) ? got.found.filter((o) => proofOf(r).good.some((g) => g.join(" ") === o)) : [];
+      if (found.length) rooms[r.id] = {day: String(got.day || ""), found};
     }
-    if (w && typeof w.text === "string") { mine.text = w.text.slice(0, 600); if (Array.isArray(w.runs)) mine.runs = w.runs.filter((id) => B.laws[id]).slice(0, 12); }
-    go();
+    progress = {v: 1, rooms, rebuild: null};
+    bench.guess = {}; bench.lid = false;
+    if (p.rebuild && p.rebuild.guess) {
+      for (const r of D.rows) if (D.tray.includes(p.rebuild.guess[r.id])) bench.guess[r.id] = p.rebuild.guess[r.id];
+      const v = verdict(); bench.lid = !!p.rebuild.lid && v.full && !v.clashes.length && !v.waste.length;
+      progress.rebuild = {guess: bench.guess, lid: bench.lid};
+    }
+  }
+  function takeWords(w) {
+    if (typeof w.text !== "string") return;
+    mine.text = w.text.slice(0, 600);
+    if (Array.isArray(w.runs)) mine.runs = w.runs.filter((id) => B.laws[id]).slice(0, 12);
+  }
+  (async () => {
+    // on the website a room was once `#grimm`; those links still open it
+    const router = P.router({places: [{at: "works", entries: true}, "rebuild", "words", "notes"], old: Object.fromEntries(R.list.map((r) => [r.id, "works/" + r.id])), onRoute: draw});
+    const taken = (take) => (body) => { take(body); router.redraw(); };  // read, or saved by another device meanwhile
+    savedProgress = P.docs.hold("progress", {empty: progress, merge, changed: taken(takeProgress)});
+    savedWords = P.docs.hold("words", {empty: {v: 1, ...mine}, changed: taken(takeWords)});
+    [me] = await Promise.all([P.me().catch(() => null), savedProgress.ready, savedWords.ready]);  // it can be played without either
+    router.start();
   })();
 })();

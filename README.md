@@ -10,14 +10,14 @@ was written down; get it wrong and your English has *thwo* in it.
 - **Rebuild:** work out Latin sounds from Italian, Spanish, French and Romanian.
 - **Your words:** run any text through any of the laws.
 
-Your progress stays in your own browser. Nothing is sent anywhere.
+Your progress stays in your own browser. Nothing is sent anywhere. The gear saves it to a file, which another browser can load.
 
 ## Facts
 The page was written and checked with an AI, Claude, against Wiktionary, Wikipedia and online handbooks and papers.
 [What was checked, and what could not be](docs/sources.md). Corrections are welcome as an issue.
 
 ## Run it
-Plain HTML, CSS and JavaScript, no dependencies. `python3 scripts/site_build.py` writes the website to `dist/`; open it with any web server, such as
+Plain HTML, CSS and JavaScript, no dependencies. The bar, the settings sheet and the saving in `site/kit/` are a copy from the author's own page kit. `python3 scripts/site_build.py` writes the website to `dist/`; open it with any web server, such as
 `python3 -m http.server -d dist`. Tests: `node --test tools/thwo/tests/engine.test.js` and `python3 scripts/check_site.py`.
 
 ## Licence

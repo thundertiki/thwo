@@ -1,0 +1,35 @@
+/* What page.js itself puts on a page: the toast, the choice sheet, Queue this, and a person's colour. page.js loads it before the page's own
+   styles, on Beacon and on a website (docs/kit.md, "Without Beacon"); the values after each comma are for a page that links no kit.css. */
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(640px, calc(100% - 32px));
+  display: flex; align-items: center; gap: 10px; background: var(--surface, #1B1E24); border: 1.5px solid var(--border-strong, #3E4553);
+  border-radius: var(--r-card, 14px); padding: 8px 10px 8px 14px;
+  box-shadow: inset 0 1px 0 var(--specular, transparent), 0 8px 24px rgba(0, 0, 0, 0.35); z-index: 10;
+}
+.toast.bad { border-color: var(--warn, #FF8A5C); }
+.bp-queue { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.bp-queue:empty { display: none; }
+.bp-queue-state { font-size: 0.9em; }
+
+/* ---- Choice sheet (BeaconPage.ui.sheet in a browser; the phone app shows its own) ---- */
+.sheet-back { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center;
+              background: rgba(0, 0, 0, 0.55); }
+.sheet {
+  width: min(520px, 100%); max-height: 85%; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  background: var(--surface, #1B1E24); border: 1.5px solid var(--border, #2E323C); border-bottom: 0;
+  border-radius: var(--r-card, 14px) var(--r-card, 14px) 0 0; padding: 18px var(--gutter, 16px) 16px;
+  box-shadow: inset 0 1px 0 var(--specular, transparent), 0 -8px 28px rgba(0, 0, 0, 0.35);
+}
+.sheet h3 { margin-bottom: 2px; }
+.sheet p { margin: 0 0 6px; }
+@media (min-width: 720px) { .sheet-back { align-items: center; } .sheet { border-radius: var(--r-card, 14px); border-bottom: 1.5px solid var(--border, #2E323C); } }
+/* a page with no button style of its own still gets one it can press (kit.css and a page's own rules win over :where) */
+:where(.toast, .sheet) { color: var(--text, #F3F4F6); font: 15px/1.4 var(--body, system-ui, sans-serif); }
+:where(.toast, .sheet, .bp-queue) :where(button) { min-height: 42px; padding: 8px 14px; border: 1.5px solid var(--border-strong, #3E4553); border-radius: var(--r-field, 9px);
+  background: var(--surface-2, #24272E); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+:where(.sheet) :where(button:not(.secondary, .quiet)) { border-color: transparent; background: var(--chosen-bg, var(--accent, #A78BFA)); color: var(--chosen-ink, #0B0C0F); }
+
+/* ---- a person's colour (BeaconPage.ui.who): `--who` to fill or draw with, `--who-ink` for words on it ---- */
+[data-who] { --who: var(--who-dark); --who-ink: var(--who-dark-ink); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) [data-who] { --who: var(--who-light); --who-ink: var(--who-light-ink); } }
+:root[data-theme="light"] [data-who] { --who: var(--who-light); --who-ink: var(--who-light-ink); }

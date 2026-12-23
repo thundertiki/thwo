@@ -1,0 +1,126 @@
+/* The bar over every page and the out-link mark (frame.js; docs/kit.md "The bar and its tabs"), on a tool's page and in
+   /app/. It takes the page's own colours (Card Stock, Neon night or Sticker sheet) and falls back to Card Stock's where a
+   page links no kit.css. Two rows (the name, then the tabs) up to 1099 px, one row from 1100 px; no row ever scrolls. */
+:root { --bp-bar-h: 96px; --dot-purple: #A78BFA; --dot-green: #C8F542; --dot-blue: #6FA0FF; --dot-orange: #F27C4E; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --dot-purple: #5E27CF; --dot-green: #0D6A42; --dot-blue: #1E4AD1; --dot-orange: #B3380E; }
+}
+:root[data-theme="light"] { --dot-purple: #5E27CF; --dot-green: #0D6A42; --dot-blue: #1E4AD1; --dot-orange: #B3380E; }
+
+.bp-bar {
+  position: sticky; top: 0; z-index: 18; flex: none; box-sizing: border-box; width: 100%;
+  display: grid; grid-template: "back name side" auto "tabs tabs tabs" auto / auto minmax(0, 1fr) auto;
+  align-items: center; column-gap: 8px; row-gap: 5px; padding: 5px 10px 6px;
+  background: var(--bg-rail, var(--card-low, #16171B)); color: var(--text, #F3F4F6);
+  border-bottom: 1.5px solid var(--border, var(--divider, #2E323C));
+  font: 14px/1.3 var(--body, system-ui, sans-serif);
+}
+.bp-bar * { box-sizing: border-box; }
+:where(.bp-bar) a { color: inherit; text-decoration: none; }
+.bp-bar button { min-height: 0; margin: 0; }
+.bp-bar :focus-visible, .bp-more-sheet :focus-visible { outline: 2px solid var(--m-text, var(--accent, #A78BFA)); outline-offset: 1px; }
+
+.bp-bar .bp-bar-back {
+  grid-area: back; display: inline-flex; align-items: center; height: 38px; padding: 0 10px 0 6px; border: 0; border-radius: 9px;
+  background: none; box-shadow: none; color: var(--text-2, #9EA5B2); font: 600 14px/1 var(--body, system-ui, sans-serif); white-space: nowrap; cursor: pointer;
+}
+.bp-bar .bp-bar-back:hover { background: var(--surface-2, #24272E); color: var(--text, #F3F4F6); filter: none; }
+.bp-bar-name { grid-area: name; margin: 0; min-width: 0; font: 700 17px/1.2 var(--display, system-ui, sans-serif); letter-spacing: -0.015em;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-bar.no-back { grid-template-columns: 0 minmax(0, 1fr) auto; }
+.bp-bar .bp-bar-top { display: inline-flex; align-items: center; min-height: 38px; max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none;
+                      color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.bp-bar-side { grid-area: side; display: flex; align-items: center; gap: 6px; }
+.bp-bar .bp-bar-key {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 9px;
+  background: none; box-shadow: none; color: var(--text-2, #9EA5B2); cursor: pointer;
+}
+.bp-bar .bp-bar-key:hover { background: var(--surface-2, #24272E); color: var(--text, #F3F4F6); filter: none; }
+.bp-bar-key svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bp-bar-key.busy svg { animation: bp-bar-spin 900ms linear infinite; }
+/* a page's own key with words: a small pill; its words are cut short before the page's name is */
+.bp-bar .bp-bar-pill {
+  flex: 0 1 auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 34vw; height: 34px; padding: 0 12px;
+  border: 1.5px solid var(--border-strong, var(--divider, #464C5A)); border-radius: 999px; background: none; box-shadow: none;
+  color: var(--text, #F3F4F6); font: 600 13px/1 var(--body, system-ui, sans-serif); white-space: nowrap; cursor: pointer;
+}
+.bp-bar .bp-bar-pill:hover { background: var(--surface-2, #24272E); filter: none; }
+.bp-bar-pill svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bp-bar-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bp-bar .bp-bar-own.on { background: var(--chosen-bg, var(--m-bg, #7338E8)); color: var(--chosen-ink, var(--m-ink, #FFFFFF)); border-color: var(--m-bg-2, var(--chosen-bg, #5E27CF)); }
+.bp-bar .bp-bar-own.bp-bar-key { position: relative; }
+.bp-bar-own.bp-bar-key .bp-tab-count { position: absolute; top: 0; right: 0; padding: 1px 4px; font-size: 10px; }
+/* with keys of its own the side may shrink: a pill's words are cut short and the page's name keeps room for a word */
+.bp-bar.has-keys { --bp-name-min: 76px; grid-template-columns: auto minmax(min(var(--bp-name-min), max-content), auto) minmax(0, auto); }
+.bp-bar.has-keys.no-back { grid-template-columns: 0 minmax(min(var(--bp-name-min), max-content), auto) minmax(0, auto); }
+.bp-bar.has-keys .bp-bar-side { min-width: 0; justify-content: flex-end; }
+@media (max-width: 479px) { .bp-bar .bp-bar-pill svg { display: none; } .bp-bar .bp-bar-pill { padding: 0 10px; } }
+@media (min-width: 720px) { .bp-bar .bp-bar-pill { height: 30px; max-width: 260px; } }
+@keyframes bp-bar-spin { to { transform: rotate(360deg); } }
+
+/* the tabs: they share the row's width, a longer name taking more of it */
+.bp-bar-tabs { grid-area: tabs; display: flex; gap: 2px; min-width: 0; }
+.bp-bar .bp-tab {
+  flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 40px; padding: 0 3px;
+  border: 1.5px solid transparent; border-radius: 9px; background: none; box-shadow: none; color: var(--text-2, #9EA5B2);
+  font: 600 12.5px/1 var(--body, system-ui, sans-serif); cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.bp-tab-name { min-width: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-bar .bp-tab:hover { background: var(--surface-2, #24272E); color: var(--text, #F3F4F6); filter: none; }
+.bp-bar .bp-tab.on {
+  background: var(--chosen-bg, var(--m-bg, #7338E8)); color: var(--chosen-ink, var(--m-ink, #FFFFFF));
+  border-color: var(--m-bg-2, var(--chosen-bg, #5E27CF));
+}
+.bp-tab-count { flex: none; padding: 2px 5px; border-radius: 5px; background: var(--surface-2, #24272E); color: var(--text, #F3F4F6);
+                font: 700 11px/1 var(--mono, ui-monospace, monospace); }
+.bp-tab.on .bp-tab-count { background: var(--chosen-ink, var(--m-ink, #FFFFFF)); color: var(--chosen-bg, var(--m-bg, #7338E8)); }
+
+@media (min-width: 480px) { .bp-bar-tabs { gap: 4px; } .bp-bar .bp-tab { font-size: 13.5px; padding: 0 10px; } }
+@media (min-width: 720px) {
+  :root { --bp-bar-h: 82px; }
+  .bp-bar { padding: 5px 16px 6px; }
+  .bp-bar .bp-bar-back, .bp-bar .bp-bar-top, .bp-bar .bp-bar-key { height: 32px; min-height: 32px; }
+  .bp-bar .bp-bar-key { width: 34px; }
+  .bp-bar-tabs { justify-content: flex-start; }
+  .bp-bar .bp-tab { flex: 0 1 auto; height: 32px; padding: 0 13px; }
+}
+@media (min-width: 1100px) {
+  :root { --bp-bar-h: 48px; }
+  .bp-bar { grid-template: "back name tabs side" auto / auto auto minmax(0, 1fr) auto; min-height: 48px; padding: 6px 16px; column-gap: 12px; }
+  .bp-bar.no-back { grid-template-columns: 0 auto minmax(0, 1fr) auto; }
+  .bp-bar.has-keys { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .bp-bar.has-keys.no-back { grid-template-columns: 0 auto minmax(0, 1fr) auto; }
+  .bp-bar .bp-tab { height: 30px; }
+}
+/* the tabs that do not fit are under More (frame.js `fit`) */
+.bp-bar .bp-tab[hidden] { display: none; }
+.bp-bar-tabs.measure .bp-tab { display: inline-flex; flex: none; }
+
+/* More, where the page has no sheet of its own */
+.bp-more-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(8, 9, 12, 0.55); }
+.bp-more-sheet { box-sizing: border-box; width: min(520px, 100%); max-height: 80%; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface, var(--card, #1C1E23)); color: var(--text, #F3F4F6); border: 1.5px solid var(--border-strong, var(--divider, #464C5A));
+  border-radius: var(--r-card, 14px) var(--r-card, 14px) 0 0; font: 15px/1.35 var(--body, system-ui, sans-serif); }
+.bp-more-sheet .bp-more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 44px; padding: 6px 10px; border-radius: 9px; color: inherit; text-decoration: none; }
+.bp-more-sheet .bp-more-row:hover { background: var(--surface-2, #24272E); }
+.bp-more-row.on .bp-more-name { color: var(--m-text, var(--accent, #A78BFA)); font-weight: 700; }
+.bp-more-about { flex-basis: 100%; font-size: 13px; color: var(--text-2, #9EA5B2); }
+@media (min-width: 720px) { .bp-more-back { align-items: center; } .bp-more-sheet { border-radius: var(--r-card, 14px); } }
+
+/* ---- a link that leaves the page: its page's dot and name, then ↗ ---- */
+.bp-out { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 45%; min-width: 0; color: var(--text-2, #9EA5B2);
+          font: 600 12.5px/1.3 var(--body, system-ui, sans-serif); white-space: nowrap; }
+.bp-out-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bp-out-arrow { font-size: 13px; }
+.bp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot-purple); }
+.bp-dot[data-motif="green"] { background: var(--dot-green); }
+.bp-dot[data-motif="blue"] { background: var(--dot-blue); }
+.bp-dot[data-motif="orange"] { background: var(--dot-orange); }
+.bp-dot[data-motif="none"] { background: var(--text-3, #88909F); }
+
+/* a tool's page: the bar says the name, so the loading line does not say it again */
+html.bp-framed h1.loading { display: none; }
+html.bp-app-frame { --bp-bar-h: 0px; }  /* the app's bar is not on the page */
+@media (prefers-reduced-motion: reduce) { .bp-bar-key.busy svg { animation: none; opacity: 0.5; } .bp-bar .bp-tab { transition: none; } }
+@media print { .bp-bar, html.bp-railed .bp-rail { display: none !important; } html.bp-railed body { margin-left: 0 !important; } }

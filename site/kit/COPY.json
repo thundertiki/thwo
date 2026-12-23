@@ -1,0 +1,16 @@
+{
+ "note": "A copy of the page kit of Beacon, a private server; under this repo's licence. Made by Beacon's scripts/kit_copy.py: change it there, not here.",
+ "from": "beacon c3ec5bc 2026-12-23",
+ "files": {
+  "scripts/check_site.py": "f263803841f1b9a8c5a6a4f0832f2c2ed5427061a3a2fac56c46b344e794aa7d",
+  "scripts/site_build.py": "f1c7062d3bda37c0f90a04f26271923088e9b0fb9bfa2e5c79fdbba7e287a0a0",
+  "site/kit/frame.css": "5df43ec8b1a22ac270561f2f6b654226245b94d9b8c2a8b5302a5b2cba129463",
+  "site/kit/frame.js": "a30f7b9370f45e750268118b139f4e122b311e04726578dc874b6095fcd0b7be",
+  "site/kit/local.js": "d61f5817d5b67c535da8a9abdce7ac6ad2f48e81358c2ca9ed5dbfbb60b8c06b",
+  "site/kit/page.js": "588e080dd2b70a9cf34db700bd206e3f5df05aa6b1bd393564a2361d5c01a138",
+  "site/kit/parts.css": "33e22e27fc8f75bd3e19a006a9660de4e955f0cd3e3823bcd3bbd417a31fd33b",
+  "site/kit/settings.css": "15696f904ca852d5c9e77684e9f44a3199ed1975ee85ba1fb13ddc6d52e54012",
+  "site/kit/settings.js": "7471e134c5d5e7cbc98434e33e045f543faba9c4ebed8fb8d032e6d594c4394a",
+  "site/kit/sw.js": "60660e40682d20e1e3419d192ee67c0a0fcf8de9086d04f668cb6a08f08555ac"
+ }
+}

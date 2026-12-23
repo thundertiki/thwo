@@ -6,6 +6,8 @@
   "icon": "cap",
   "entry": "index.html",
   "frame": false,
+  "own_file": true,
+  "shell": true,
   "doc_keys": ["progress", "words"],
   "private": [],
   "tabs": [{"at": "works", "name": "The works"},
