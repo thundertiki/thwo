@@ -1,6 +1,7 @@
 {
   "name": "thwo",
   "title": "Thwo",
+  "about": "How sounds changed between languages, as a machine you set and run.",
   "old_names": ["shift-works"],
   "area": "learning",
   "icon": "cap",
