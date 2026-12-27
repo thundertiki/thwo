@@ -30,4 +30,4 @@ In the browser they are `thwo.progress` and `thwo.words` (`thwo._v` holds their 
 ## Checks
 - `node --test tools/thwo/tests/engine.test.js` runs every order of every room: a new word must keep at least one order that works, every law needed, and
   the number of working orders is written there on purpose. `python3 scripts/check_site.py`.
-- For the Beacon side: `../beacon/scripts/page_check.py`, `../beacon/scripts/page_mock.js` and `../beacon/scripts/page_walk.mjs`, each given `tools/thwo`
+- For the Beacon side: `../beacon/scripts/page_check.py`, `../beacon/scripts/page_look.mjs` (on the made-up household, its part in `tools/thwo/tests/household.py`) and `../beacon/scripts/page_walk.mjs`, each given `tools/thwo`
