@@ -24,7 +24,7 @@ A room is `#works/<room>` (`grimm`, `verner`, `latin`, `greek`, `german`), then 
 ## What is kept
 - `progress`: `{"v": 1, "rooms": {"<room>": {"day", "found": ["<law ids in order>"]}}, "rebuild": {"guess": {"<row>": "<sound>"}, "lid": bool} or null}`. An order
   that no longer works is dropped on reading; two devices, two tabs or a loaded file are merged.
-- `words`: `{"v": 1, "text", "runs": ["<law id of the bench in rooms.js>"]}`.
+- `words`: `{"v": 1, "text", "runs": ["<law id of the bench in rooms.js>"]}`. A text two devices changed before either saw the other holds both, one under the other (`bothWords` in `engine.js`).
 In the browser they are `thwo.progress` and `thwo.words` (`thwo._v` holds their versions); on Beacon they are the tool's documents. The gear saves both to a file and loads one, on either side.
 
 ## Checks

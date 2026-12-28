@@ -25,6 +25,14 @@ test("how many orders each room allows", () => {
   const n = Object.fromEntries(R.list.map((r) => { const p = E.proof(r); return [r.id, [p.good.length, p.total]]; }));
   assert.deepEqual(n, {grimm: [1, 6], verner: [2, 24], latin: [6, 24], greek: [6, 24], german: [3, 120]});
 });
+test("words typed on two devices: neither is lost", () => {
+  const was = {v: 1, text: "Father", runs: ["a", "b"]}, w = (text, runs) => ({v: 1, text, runs: runs || was.runs}), both = (there, mine) => E.bothWords(there, mine, was);
+  assert.equal(both(w("Phone"), w("Monitor")).text, "Phone\nMonitor");
+  assert.deepEqual(both(w("Phone"), w("Father", ["c"])), w("Phone", ["c"]));  // one typed, the other changed the plates
+  assert.deepEqual(both(w("Father", ["c"]), w("Monitor")), w("Monitor", ["c"]));
+  assert.equal(both(w("Phone\nMonitor"), w("Monitor")).text, "Phone\nMonitor");  // joined already: not twice
+  assert.equal(both(w(""), w("Monitor")).text, "Monitor");
+});
 test("wrong orders give the famous wrong words", () => {
   assert.match(out("grimm", "two", ["grimm2", "grimm1", "grimm3"]), /^þ/);
   assert.match(out("verner", "father", ["stress", "grimm", "verner", "zr"]), /^fəþ|^fə́þ/);

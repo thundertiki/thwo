@@ -236,5 +236,16 @@
     return {made, clashes};
   }
 
-  return {parse, say, lives, series, isVowel, run, judge, score, orders, proof, shift, hear, laws, RUN, same};
+  /* "Your words" from two devices, {text, runs}: `was` is what they last agreed on. What only one of them changed is taken; of a text both changed,
+     both stay, one under the other. */
+  function bothWords(there, mine, was) {
+    const pick = (k, both) => {
+      const [a, b, c] = [there[k], mine[k], was[k]].map((x) => JSON.stringify(x));
+      return a === undefined || a === c ? mine[k] : b === undefined || b === c || a === b ? there[k] : both(there[k], mine[k]);
+    };
+    return {...there, ...mine, runs: pick("runs", (_, b) => b),
+      text: pick("text", (a, b) => (!b.trim() || a.includes(b) ? a : !a.trim() || b.includes(a) ? b : a + "\n" + b))};
+  }
+
+  return {bothWords, parse, say, lives, series, isVowel, run, judge, score, orders, proof, shift, hear, laws, RUN, same};
 });

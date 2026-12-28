@@ -300,7 +300,7 @@
   }
 
   // ---- Your words --------------------------------------------------------------------------------------------------------------------------
-  const B = R.bench, mine = {text: B.texts[0], runs: ["a", "b", "c"]};
+  const B = R.bench, FIRST = {text: B.texts[0], runs: ["a", "b", "c"]}, mine = {...FIRST}, LONG = 5000;  // LONG: two devices' texts, one under the other, fit
   const keepWords = () => { if (savedWords) savedWords.save({v: 1, ...mine}); };
   const ink = (parts) => parts.map((x) => (x.changed ? h("span", {class: "ch in-" + x.series}, x.now) : x.now));
   function galley() {
@@ -330,7 +330,7 @@
     if (was.length && was.join(" ") !== runs.join(" ")) toast("Plates replaced.", {action: {label: "Undo", run: () => set(was)}});
   }
   function drawWords() {
-    const area = h("textarea", {id: "text", rows: "3", maxlength: "600", value: mine.text, oninput: (e) => { mine.text = e.target.value; keepWords(); refresh(); }});
+    const area = h("textarea", {id: "text", rows: "3", maxlength: String(LONG), dataset: {k: "text"}, value: mine.text, oninput: (e) => { mine.text = e.target.value; keepWords(); refresh(); }});
     area.spellcheck = false;
     const setText = (t) => { mine.text = t; area.value = t; keepWords(); refresh(); };
     put(h("header.head", h("h1", "What would it do to your name?"), h("div",
@@ -410,7 +410,7 @@
   }
   function takeWords(w) {
     if (typeof w.text !== "string") return;
-    mine.text = w.text.slice(0, 600);
+    mine.text = w.text.slice(0, LONG);
     if (Array.isArray(w.runs)) mine.runs = w.runs.filter((id) => B.laws[id]).slice(0, 12);
   }
   (async () => {
@@ -418,7 +418,7 @@
     const router = P.router({places: [{at: "works", entries: true}, "rebuild", "words", "notes"], old: Object.fromEntries(R.list.map((r) => [r.id, "works/" + r.id])), onRoute: draw});
     const taken = (take) => (body) => { take(body); router.redraw(); };  // read, or saved by another device meanwhile
     savedProgress = P.docs.hold("progress", {empty: progress, merge, changed: taken(takeProgress)});
-    savedWords = P.docs.hold("words", {empty: {v: 1, ...mine}, changed: taken(takeWords)});
+    savedWords = P.docs.hold("words", {empty: {v: 1, ...mine}, merge: (there, own, base) => E.bothWords(there, own, base || FIRST), changed: taken(takeWords)});
     [me] = await Promise.all([P.me().catch(() => null), savedProgress.ready, savedWords.ready]);  // it can be played without either
     router.start();
   })();
