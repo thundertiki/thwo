@@ -265,7 +265,7 @@
         h("div.tray", {role: "radiogroup", "aria-label": "Parent sound"}, D.tray.map((s) => h("button.pick", {type: "button", role: "radio", "aria-checked": String(bench.brush === s), dataset: {k: "b-" + s}, onclick: () => { bench.brush = s; drawRebuild(); }}, "*" + s))),
         h("div.d-tools",
           h("button.plain", {type: "button", dataset: {k: "group"}, onclick: () => { bench.grouped = !bench.grouped; drawRebuild(); }}, bench.grouped ? "Shuffle the rows again" : "Put matching rows together"),
-          h("button.plain", {type: "button", dataset: {k: "clear"}, onclick: () => { bench.guess = {}; bench.lid = false; keepRebuild(); drawRebuild(); }}, "Clear the parents"),
+          h("button.plain", {type: "button", dataset: {k: "clear"}, onclick: clearParents}, "Clear the parents"),
           h("button.main", {type: "button", disabled: !ready && !bench.lid, dataset: {k: "lid"}, onclick: () => { bench.lid = !bench.lid; keepRebuild(); drawRebuild(); }}, bench.lid ? "Cover the Latin" : "Uncover the Latin")),
         h("div.d-rows", {class: bench.lid ? "lid" : ""},
           h("div.d-row.d-head", h("span", "Meaning"), D.langs.map(([, n]) => h("span", n)), h("span", "Parent"), h("span", "Latin")),
@@ -293,6 +293,11 @@
         h("article", h("h2", "Position matters"), h("p", "The t of rota stood alone between vowels, the tt of mittere was long, and the t of septem had company. A daughter may treat each differently, and did. That is why the tray has all three."))));
   }
   const keepRebuild = () => { progress.rebuild = {guess: bench.guess, lid: bench.lid}; keep(); };
+  function clearParents() {
+    const was = {guess: bench.guess, lid: bench.lid}, set = (to) => { bench.guess = {...to.guess}; bench.lid = to.lid; keepRebuild(); if (app.querySelector(".d-rows")) drawRebuild(); };
+    set({guess: {}, lid: false});
+    if (Object.keys(was.guess).length) toast("Parents cleared.", {action: {label: "Undo", run: () => set(was)}});
+  }
 
   // ---- Your words --------------------------------------------------------------------------------------------------------------------------
   const B = R.bench, mine = {text: B.texts[0], runs: ["a", "b", "c"]};
@@ -319,6 +324,11 @@
     const again = held && app.querySelector(`[data-k="${CSS.escape(held)}"]`);
     if (again && again !== document.activeElement) again.focus({preventScroll: true});
   }
+  function takeSet(runs) {
+    const was = mine.runs, set = (to) => { mine.runs = [...to]; keepWords(); refresh(); };
+    set(runs);
+    if (was.length && was.join(" ") !== runs.join(" ")) toast("Plates replaced.", {action: {label: "Undo", run: () => set(was)}});
+  }
   function drawWords() {
     const area = h("textarea", {id: "text", rows: "3", maxlength: "600", value: mine.text, oninput: (e) => { mine.text = e.target.value; keepWords(); refresh(); }});
     area.spellcheck = false;
@@ -331,7 +341,7 @@
           h("p.tries", h("span", "Or take a line: "), B.texts.map((t, i) => h("button.link", {type: "button", dataset: {k: "t" + i}, onclick: () => setText(t)}, t)))),
         h("div.g-box", galley()),
         h("div.feed.f-plates",
-          h("h2", "Whole histories"), h("div.sets", B.sets.map((s) => h("button.plain", {type: "button", dataset: {k: "s-" + s.id}, onclick: () => { mine.runs = [...s.runs]; keepWords(); refresh(); }}, s.name))),
+          h("h2", "Whole histories"), h("div.sets", B.sets.map((s) => h("button.plain", {type: "button", dataset: {k: "s-" + s.id}, onclick: () => takeSet(s.runs)}, s.name))),
           h("h2", "Single plates"), h("div.shelf", Object.entries(B.laws).map(([id, l]) => h("button.mini", {type: "button", dataset: {k: "l-" + id}, onclick: () => {
             if (mine.runs.length >= 12) return toast("The press holds twelve plates");
             mine.runs = [...mine.runs, id]; keepWords(); refresh();

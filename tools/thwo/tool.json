@@ -3,6 +3,7 @@
   "title": "Thwo",
   "about": "How sounds changed between languages, as a machine you set and run.",
   "when": "How sounds change from language to language",
+  "moments": [{"say": "Why does that word sound like that"}],
   "old_names": ["shift-works"],
   "area": "learning",
   "icon": "cap",

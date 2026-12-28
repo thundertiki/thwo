@@ -118,6 +118,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .want { grid-column: 1 / 4; grid-row: 3; display: none; align-items: center; gap: 2px 8px; }
 .no .want, .open .want { display: flex; }
 .want::before { content: "Written:"; color: var(--text-2); font-size: 15px; }
+/* stacked rows have no column headings: each form says what it is */
+.line .start::before, .line .out::before { display: block; color: var(--text-2); font-size: 13px; }
+.line .start::before { content: "Before"; } .line .out::before { content: "Comes out as"; }
 .lang, .script, .lean, .missing { color: var(--text-2); font-size: 15px; }
 .lean, .missing { color: var(--bad); }
 .script { color: var(--text); font-size: 18px; }
@@ -143,7 +146,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .line { grid-template-columns: 8.5em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr) 26px; min-height: 42px; padding: 5px 4px; }
   .line .means, .line .start, .line .out, .line .want, .line .mark { grid-row: 1; }
   .line .means { grid-column: 1; } .line .start { grid-column: 2; } .line .out { grid-column: 3; } .line .want { grid-column: 4; display: flex; flex-wrap: wrap; } .line .mark { grid-column: 5; }
-  .want::before { content: none; }
+  .want::before, .line .start::before, .line .out::before { content: none; }
   .trail li { grid-template-columns: 11em minmax(0, 1fr) auto; }
   .trail .t-law { grid-column: 1; }
 }
@@ -235,7 +238,7 @@ textarea { width: 100%; font: 19px/1.45 var(--body); color: var(--text); backgro
 .paper.big { grid-template-columns: minmax(0, 1fr); padding: 16px 22px 12px; }
 .paper.big p { font-size: clamp(22px, 2.9vw, 34px); white-space: pre-wrap; padding: 4px 0 8px; }
 .paper.big .copy { justify-self: start; }
-.ch { display: inline-block; border-radius: 3px; padding: 0 2px; line-height: 1.08; }
+.ch { border-radius: 3px; padding: 0 2px; }  /* inline: a block of its own would let a word break beside it */
 .galley { list-style: none; display: grid; }
 .galley li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; border-top: 1px solid var(--line); padding: 8px 0; align-items: center; }
 .g-law { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
